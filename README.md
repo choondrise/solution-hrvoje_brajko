@@ -21,13 +21,13 @@ Implemented:
 - Alembic folder structure and first ticket migration
 - async SQLAlchemy engine/session setup
 - Ticket ORM model with source metadata and timestamps
+- DummyJSON client and manual `POST /sync` endpoint
+- sync service with create/update/skip accounting
 - pytest setup
 - unit/integration tests for the setup and database layers
 
 Not implemented yet:
 
-- DummyJSON client
-- sync service
 - ticket read/write endpoints
 - stats endpoint
 - Docker and CI
@@ -87,6 +87,27 @@ Run migrations with:
 
 ```bash
 alembic upgrade head
+```
+
+## Sync
+
+DummyJSON is treated as an external seed source. Runtime reads and writes will
+use the local database; the sync layer imports source records into `tickets`.
+
+Manual sync endpoint:
+
+```bash
+curl -X POST http://localhost:8000/sync
+```
+
+Response shape:
+
+```json
+{
+  "created": 30,
+  "updated": 0,
+  "skipped": 0
+}
 ```
 
 ## Run Locally
