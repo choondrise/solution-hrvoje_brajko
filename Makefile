@@ -1,4 +1,4 @@
-.PHONY: install run test lint
+.PHONY: install run test lint migrate sync docker-build docker-up docker-down ci
 
 install:
 	pip install -e ".[dev]"
@@ -11,3 +11,20 @@ test:
 
 lint:
 	ruff check .
+
+migrate:
+	alembic upgrade head
+
+sync:
+	curl -X POST http://localhost:8000/sync
+
+docker-build:
+	docker build -t tickethub:local .
+
+docker-up:
+	docker compose up --build
+
+docker-down:
+	docker compose down
+
+ci: lint test

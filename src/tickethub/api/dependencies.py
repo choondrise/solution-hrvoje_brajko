@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tickethub.clients.dummyjson import DummyJSONClient
 from tickethub.db.session import get_db_session
 from tickethub.repositories.tickets import TicketRepository
+from tickethub.services.stats import StatsService
 from tickethub.services.sync import TicketSyncService
 from tickethub.services.tickets import TicketService
 
@@ -30,6 +31,12 @@ async def get_ticket_service(
     repository: TicketRepository = TicketRepositoryDependency,
 ) -> AsyncGenerator[TicketService, None]:
     yield TicketService(repository)
+
+
+async def get_stats_service(
+    repository: TicketRepository = TicketRepositoryDependency,
+) -> AsyncGenerator[StatsService, None]:
+    yield StatsService(repository)
 
 
 SyncClientDependency = Depends(get_dummyjson_client)

@@ -50,6 +50,16 @@ class TicketRepository:
         statement = apply_search_filter(select(func.count()).select_from(Ticket), query=query)
         return await self._session.scalar(statement) or 0
 
+    async def count_by_status(self) -> dict[TicketStatus, int]:
+        statement = select(Ticket.status, func.count()).group_by(Ticket.status)
+        rows = await self._session.execute(statement)
+        return {status: count for status, count in rows.all()}
+
+    async def count_by_priority(self) -> dict[TicketPriority, int]:
+        statement = select(Ticket.priority, func.count()).group_by(Ticket.priority)
+        rows = await self._session.execute(statement)
+        return {priority: count for priority, count in rows.all()}
+
     def add(self, ticket: Ticket) -> None:
         self._session.add(ticket)
 

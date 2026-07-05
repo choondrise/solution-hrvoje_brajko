@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      TICKETHUB_APP_NAME: TicketHub
+      TICKETHUB_ENVIRONMENT: docker
+      TICKETHUB_DEBUG: "false"
+      TICKETHUB_DATABASE_URL: sqlite+aiosqlite:////data/tickethub.db
+      TICKETHUB_DUMMYJSON_BASE_URL: https://dummyjson.com
+    volumes:
+      - tickethub-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  tickethub-data:

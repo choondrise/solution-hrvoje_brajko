@@ -9,6 +9,7 @@ async def test_health_check_returns_runtime_metadata(client: AsyncClient) -> Non
         "status": "ok",
         "app": "TicketHub Test",
         "environment": "test",
+        "version": "0.1.0",
     }
 
 

@@ -25,13 +25,14 @@ Implemented:
 - sync service with create/update/skip accounting
 - ticket read endpoints with pagination, filters, search and detail payloads
 - ticket write endpoints for local create and persisted partial updates
+- aggregated stats endpoint
+- structured application logging
+- Docker, Compose, Makefile and GitHub Actions CI
 - pytest setup
 - unit/integration tests for the setup and database layers
 
 Not implemented yet:
 
-- stats endpoint
-- Docker and CI
 
 ## Requirements
 
@@ -88,6 +89,22 @@ Run migrations with:
 
 ```bash
 alembic upgrade head
+```
+
+## Stats
+
+```bash
+curl http://localhost:8000/stats
+```
+
+Response shape:
+
+```json
+{
+  "total": 30,
+  "by_status": {"open": 18, "closed": 12},
+  "by_priority": {"low": 10, "medium": 10, "high": 10}
+}
 ```
 
 ## Ticket Read API
@@ -156,6 +173,43 @@ Useful URLs:
 - `http://localhost:8000/docs`
 - `http://localhost:8000/openapi.json`
 
+## Makefile
+
+Common development commands:
+
+```bash
+make install
+make migrate
+make run
+make test
+make lint
+make sync
+make docker-build
+make docker-up
+make docker-down
+```
+
+## Docker
+
+Build and run locally:
+
+```bash
+docker compose up --build
+```
+
+The Compose setup stores SQLite data in a named volume and exposes the API on
+`http://localhost:8000`. Run migrations inside the container before using the
+API in a fresh volume:
+
+```bash
+docker compose run --rm api alembic upgrade head
+```
+
+## CI
+
+GitHub Actions runs linting, tests and an Alembic migration smoke test on
+pushes and pull requests.
+
 ## Tests
 
 ```bash
@@ -175,5 +229,5 @@ ruff check .
 3. DummyJSON client and manual sync into the local database
 4. Ticket read endpoints with pagination, filtering and search
 5. Ticket write endpoints with validation and persistence tests
-6. Stats, documentation polish, Docker, CI and optional nice-to-have features
+6. Stats, documentation polish, Docker, CI and stable nice-to-have features
 

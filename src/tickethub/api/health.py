@@ -13,4 +13,5 @@ async def health_check(request: Request) -> HealthResponse:
         status="ok",
         app=settings.app_name,
         environment=settings.environment,
+        version=request.app.version,
     )
