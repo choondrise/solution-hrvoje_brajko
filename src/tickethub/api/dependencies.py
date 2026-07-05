@@ -7,6 +7,7 @@ from tickethub.clients.dummyjson import DummyJSONClient
 from tickethub.db.session import get_db_session
 from tickethub.repositories.tickets import TicketRepository
 from tickethub.services.sync import TicketSyncService
+from tickethub.services.tickets import TicketService
 
 DbSessionDependency = Depends(get_db_session)
 
@@ -20,6 +21,15 @@ async def get_ticket_repository(
     session: AsyncSession = DbSessionDependency,
 ) -> AsyncGenerator[TicketRepository, None]:
     yield TicketRepository(session)
+
+
+TicketRepositoryDependency = Depends(get_ticket_repository)
+
+
+async def get_ticket_service(
+    repository: TicketRepository = TicketRepositoryDependency,
+) -> AsyncGenerator[TicketService, None]:
+    yield TicketService(repository)
 
 
 SyncClientDependency = Depends(get_dummyjson_client)

@@ -23,12 +23,13 @@ Implemented:
 - Ticket ORM model with source metadata and timestamps
 - DummyJSON client and manual `POST /sync` endpoint
 - sync service with create/update/skip accounting
+- ticket read endpoints with pagination, filters, search and detail payloads
 - pytest setup
 - unit/integration tests for the setup and database layers
 
 Not implemented yet:
 
-- ticket read/write endpoints
+- ticket write endpoints
 - stats endpoint
 - Docker and CI
 
@@ -88,6 +89,21 @@ Run migrations with:
 ```bash
 alembic upgrade head
 ```
+
+## Ticket Read API
+
+Read endpoints always use the local database:
+
+```bash
+curl http://localhost:8000/tickets
+curl 'http://localhost:8000/tickets?status=open&priority=high'
+curl 'http://localhost:8000/tickets/search?q=login'
+curl http://localhost:8000/tickets/1
+```
+
+`GET /tickets` and `GET /tickets/search` return paginated responses with
+`items`, `limit`, `offset` and `total`. Detail responses include the full
+`source_payload` imported during sync.
 
 ## Sync
 
