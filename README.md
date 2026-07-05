@@ -1,0 +1,103 @@
+# TicketHub
+
+TicketHub is a FastAPI backend service that will sync support tickets from
+DummyJSON into a local database and expose read/write REST endpoints over the
+local data.
+
+This repository is intentionally built incrementally. Day 1 contains only the
+application skeleton, configuration, health endpoint, Alembic structure and
+tests for the behavior that exists so far.
+
+## Current Scope
+
+Implemented:
+
+- `src/` based Python package layout
+- FastAPI app factory
+- central settings object loaded from environment variables
+- `/health` endpoint
+- OpenAPI docs
+- Alembic folder structure
+- pytest setup
+- unit/integration tests for the setup layer
+
+Not implemented yet:
+
+- SQLAlchemy ticket model
+- Alembic ticket migration
+- DummyJSON client
+- sync service
+- ticket read/write endpoints
+- stats endpoint
+- Docker and CI
+
+## Requirements
+
+- Python 3.11
+
+## Setup
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+Install the project with development dependencies:
+
+```bash
+pip install -e ".[dev]"
+```
+
+Copy the environment example if you want local overrides:
+
+```bash
+cp .env.example .env
+```
+
+## Configuration
+
+Settings are read from environment variables with the `TICKETHUB_` prefix.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `TICKETHUB_APP_NAME` | `TicketHub` | FastAPI title and health metadata |
+| `TICKETHUB_ENVIRONMENT` | `local` | Current runtime environment |
+| `TICKETHUB_DEBUG` | `false` | Enables debug mode in FastAPI |
+| `TICKETHUB_DATABASE_URL` | `sqlite+aiosqlite:///./tickethub.db` | Async database URL for later SQLAlchemy setup |
+| `TICKETHUB_DUMMYJSON_BASE_URL` | `https://dummyjson.com` | Base URL for the future external sync client |
+
+## Run Locally
+
+```bash
+uvicorn tickethub.main:app --reload
+```
+
+Useful URLs:
+
+- `http://localhost:8000/health`
+- `http://localhost:8000/docs`
+- `http://localhost:8000/openapi.json`
+
+## Tests
+
+```bash
+pytest
+```
+
+Run linting:
+
+```bash
+ruff check .
+```
+
+## Planned Development
+
+1. Project setup and health endpoint
+2. Async database setup, SQLAlchemy ticket model and Alembic migration
+3. DummyJSON client and manual sync into the local database
+4. Ticket read endpoints with pagination, filtering and search
+5. Ticket write endpoints with validation and persistence tests
+6. Stats, documentation polish, Docker, CI and optional nice-to-have features
+
