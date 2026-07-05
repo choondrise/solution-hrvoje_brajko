@@ -1,15 +1,23 @@
 from collections.abc import Mapping
 
 from tickethub.clients.dummyjson import DummyJSONClient, DummyJSONTodo, DummyJSONUser
+from tickethub.core.cache import CacheBackend
 from tickethub.models import Ticket, TicketPriority, TicketStatus
 from tickethub.repositories.tickets import TicketRepository
 from tickethub.schemas.sync import SyncResult
+from tickethub.services.stats import STATS_CACHE_KEY
 
 
 class TicketSyncService:
-    def __init__(self, client: DummyJSONClient, repository: TicketRepository) -> None:
+    def __init__(
+        self,
+        client: DummyJSONClient,
+        repository: TicketRepository,
+        cache: CacheBackend | None = None,
+    ) -> None:
         self._client = client
         self._repository = repository
+        self._cache = cache
 
     async def sync_tickets(self) -> SyncResult:
         todos = await self._client.fetch_todos()
@@ -37,7 +45,14 @@ class TicketSyncService:
                 updated += 1
 
         await self._repository.commit()
+        if created or updated:
+            await self._invalidate_stats_cache()
         return SyncResult(created=created, updated=updated, skipped=skipped)
+
+
+    async def _invalidate_stats_cache(self) -> None:
+        if self._cache is not None:
+            await self._cache.delete(STATS_CACHE_KEY)
 
 
 def build_username_lookup(users: list[DummyJSONUser]) -> dict[int, str]:

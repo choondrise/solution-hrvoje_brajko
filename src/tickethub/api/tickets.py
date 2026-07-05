@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 
 from tickethub.api.dependencies import get_ticket_service
+from tickethub.core.rate_limit import limiter
 from tickethub.models import TicketPriority, TicketStatus
 from tickethub.schemas.ticket import TicketCreate, TicketDetail, TicketListResponse, TicketUpdate
 from tickethub.services.tickets import TicketService
@@ -23,7 +24,9 @@ async def search_tickets(
 
 
 @router.post("", response_model=TicketDetail, status_code=status.HTTP_201_CREATED)
+@limiter.limit("30/minute")
 async def create_ticket(
+    request: Request,
     ticket_create: TicketCreate,
     response: Response,
     ticket_service: TicketService = TicketServiceDependency,
@@ -61,7 +64,9 @@ async def get_ticket(
 
 
 @router.patch("/{ticket_id}", response_model=TicketDetail)
+@limiter.limit("30/minute")
 async def update_ticket(
+    request: Request,
     ticket_id: int,
     ticket_update: TicketUpdate,
     ticket_service: TicketService = TicketServiceDependency,

@@ -1,3 +1,4 @@
+from tickethub.core.cache import CacheBackend
 from tickethub.models import Ticket, TicketPriority, TicketStatus
 from tickethub.repositories.tickets import TicketRepository
 from tickethub.schemas.ticket import (
@@ -7,11 +8,13 @@ from tickethub.schemas.ticket import (
     TicketListResponse,
     TicketUpdate,
 )
+from tickethub.services.stats import STATS_CACHE_KEY
 
 
 class TicketService:
-    def __init__(self, repository: TicketRepository) -> None:
+    def __init__(self, repository: TicketRepository, cache: CacheBackend | None = None) -> None:
         self._repository = repository
+        self._cache = cache
 
     async def list_tickets(
         self,
@@ -67,6 +70,7 @@ class TicketService:
         )
         self._repository.add(ticket)
         await self._repository.commit()
+        await self._invalidate_stats_cache()
         await self._repository.refresh(ticket)
         return TicketDetail.model_validate(ticket)
 
@@ -84,8 +88,14 @@ class TicketService:
             setattr(ticket, field_name, value)
 
         await self._repository.commit()
+        await self._invalidate_stats_cache()
         await self._repository.refresh(ticket)
         return TicketDetail.model_validate(ticket)
+
+
+    async def _invalidate_stats_cache(self) -> None:
+        if self._cache is not None:
+            await self._cache.delete(STATS_CACHE_KEY)
 
 
 def to_list_item(ticket: Ticket) -> TicketListItem:

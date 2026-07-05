@@ -9,14 +9,24 @@ services:
       TICKETHUB_DEBUG: "false"
       TICKETHUB_DATABASE_URL: sqlite+aiosqlite:////data/tickethub.db
       TICKETHUB_DUMMYJSON_BASE_URL: https://dummyjson.com
+      TICKETHUB_REDIS_URL: redis://redis:6379/0
+      TICKETHUB_CACHE_TTL_SECONDS: "60"
     volumes:
       - tickethub-data:/data
+    depends_on:
+      redis:
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
 
 volumes:
   tickethub-data:

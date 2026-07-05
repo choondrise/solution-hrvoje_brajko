@@ -31,8 +31,6 @@ Implemented:
 - pytest setup
 - unit/integration tests for the setup and database layers
 
-Not implemented yet:
-
 
 ## Requirements
 
@@ -69,7 +67,10 @@ Settings are read from environment variables with the `TICKETHUB_` prefix.
 | `TICKETHUB_ENVIRONMENT` | `local` | Current runtime environment |
 | `TICKETHUB_DEBUG` | `false` | Enables debug mode in FastAPI |
 | `TICKETHUB_DATABASE_URL` | `sqlite+aiosqlite:///./tickethub.db` | Async database URL for later SQLAlchemy setup |
-| `TICKETHUB_DUMMYJSON_BASE_URL` | `https://dummyjson.com` | Base URL for the future external sync client |
+| `TICKETHUB_DUMMYJSON_BASE_URL` | `https://dummyjson.com` | Base URL for the external sync/auth client |
+| `TICKETHUB_REDIS_URL` | empty | Optional Redis URL for cache storage |
+| `TICKETHUB_CACHE_TTL_SECONDS` | `60` | TTL for cached stats responses |
+| `TICKETHUB_RATE_LIMIT_DEFAULT` | `100/minute` | Documented default rate-limit policy |
 
 ## Database
 
@@ -90,6 +91,33 @@ Run migrations with:
 ```bash
 alembic upgrade head
 ```
+
+## Authentication
+
+TicketHub exposes a DummyJSON-backed login endpoint. It validates credentials
+through DummyJSON and returns the JWT-style access and refresh tokens from that
+service.
+
+```bash
+curl -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"emilys","password":"emilyspass","expiresInMins":60}'
+```
+
+## Caching and Rate Limiting
+
+`GET /stats` is cached through Redis when `TICKETHUB_REDIS_URL` is configured.
+Without Redis, the app uses an in-memory TTL cache, which keeps local
+development simple. Stats cache entries are invalidated after sync, create and
+patch operations.
+
+Rate limiting is implemented with SlowAPI on mutation/costly endpoints:
+
+- `POST /auth/login`: `10/minute`
+- `POST /sync`: `5/minute`
+- `POST /tickets`: `30/minute`
+- `PATCH /tickets/{id}`: `30/minute`
+- `GET /stats`: `60/minute`
 
 ## Stats
 
@@ -197,9 +225,9 @@ Build and run locally:
 docker compose up --build
 ```
 
-The Compose setup stores SQLite data in a named volume and exposes the API on
-`http://localhost:8000`. Run migrations inside the container before using the
-API in a fresh volume:
+The Compose setup starts the API and Redis, stores SQLite data in a named
+volume and exposes the API on `http://localhost:8000`. Run migrations inside
+the container before using the API in a fresh volume:
 
 ```bash
 docker compose run --rm api alembic upgrade head
