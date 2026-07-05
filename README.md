@@ -24,12 +24,12 @@ Implemented:
 - DummyJSON client and manual `POST /sync` endpoint
 - sync service with create/update/skip accounting
 - ticket read endpoints with pagination, filters, search and detail payloads
+- ticket write endpoints for local create and persisted partial updates
 - pytest setup
 - unit/integration tests for the setup and database layers
 
 Not implemented yet:
 
-- ticket write endpoints
 - stats endpoint
 - Docker and CI
 
@@ -104,6 +104,24 @@ curl http://localhost:8000/tickets/1
 `GET /tickets` and `GET /tickets/search` return paginated responses with
 `items`, `limit`, `offset` and `total`. Detail responses include the full
 `source_payload` imported during sync.
+
+## Ticket Write API
+
+Write endpoints also use the local database:
+
+```bash
+curl -X POST http://localhost:8000/tickets \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Investigate payment issue","priority":"high"}'
+
+curl -X PATCH http://localhost:8000/tickets/1 \
+  -H "Content-Type: application/json" \
+  -d '{"status":"closed","assignee":"ana"}'
+```
+
+`POST /tickets` creates local tickets without `source_id` or `source_payload`.
+`PATCH /tickets/{id}` supports partial updates for `status`, `priority` and
+`assignee`; omitted fields are preserved.
 
 ## Sync
 

@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from tickethub.api.dependencies import get_ticket_service
 from tickethub.models import TicketPriority, TicketStatus
-from tickethub.schemas.ticket import TicketDetail, TicketListResponse
+from tickethub.schemas.ticket import TicketCreate, TicketDetail, TicketListResponse, TicketUpdate
 from tickethub.services.tickets import TicketService
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
@@ -20,6 +20,17 @@ async def search_tickets(
     ticket_service: TicketService = TicketServiceDependency,
 ) -> TicketListResponse:
     return await ticket_service.search_tickets(query=q, limit=limit, offset=offset)
+
+
+@router.post("", response_model=TicketDetail, status_code=status.HTTP_201_CREATED)
+async def create_ticket(
+    ticket_create: TicketCreate,
+    response: Response,
+    ticket_service: TicketService = TicketServiceDependency,
+) -> TicketDetail:
+    ticket = await ticket_service.create_ticket(ticket_create)
+    response.headers["Location"] = f"/tickets/{ticket.id}"
+    return ticket
 
 
 @router.get("", response_model=TicketListResponse)
@@ -45,8 +56,24 @@ async def get_ticket(
 ) -> TicketDetail:
     ticket = await ticket_service.get_ticket(ticket_id)
     if ticket is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Ticket not found",
-        )
+        raise ticket_not_found()
     return ticket
+
+
+@router.patch("/{ticket_id}", response_model=TicketDetail)
+async def update_ticket(
+    ticket_id: int,
+    ticket_update: TicketUpdate,
+    ticket_service: TicketService = TicketServiceDependency,
+) -> TicketDetail:
+    ticket = await ticket_service.update_ticket(ticket_id, ticket_update)
+    if ticket is None:
+        raise ticket_not_found()
+    return ticket
+
+
+def ticket_not_found() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Ticket not found",
+    )

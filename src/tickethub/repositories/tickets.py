@@ -56,6 +56,9 @@ class TicketRepository:
     async def commit(self) -> None:
         await self._session.commit()
 
+    async def refresh(self, ticket: Ticket) -> None:
+        await self._session.refresh(ticket)
+
 
 def apply_ticket_filters(
     statement: Select[tuple[Ticket]] | Select[tuple[int]],

@@ -1,6 +1,12 @@
 from tickethub.models import Ticket, TicketPriority, TicketStatus
 from tickethub.repositories.tickets import TicketRepository
-from tickethub.schemas.ticket import TicketDetail, TicketListItem, TicketListResponse
+from tickethub.schemas.ticket import (
+    TicketCreate,
+    TicketDetail,
+    TicketListItem,
+    TicketListResponse,
+    TicketUpdate,
+)
 
 
 class TicketService:
@@ -48,6 +54,37 @@ class TicketService:
         ticket = await self._repository.get(ticket_id)
         if ticket is None:
             return None
+        return TicketDetail.model_validate(ticket)
+
+    async def create_ticket(self, ticket_create: TicketCreate) -> TicketDetail:
+        ticket = Ticket(
+            title=ticket_create.title,
+            status=ticket_create.status,
+            priority=ticket_create.priority,
+            assignee=ticket_create.assignee,
+            source_id=None,
+            source_payload=None,
+        )
+        self._repository.add(ticket)
+        await self._repository.commit()
+        await self._repository.refresh(ticket)
+        return TicketDetail.model_validate(ticket)
+
+    async def update_ticket(
+        self,
+        ticket_id: int,
+        ticket_update: TicketUpdate,
+    ) -> TicketDetail | None:
+        ticket = await self._repository.get(ticket_id)
+        if ticket is None:
+            return None
+
+        update_data = ticket_update.model_dump(exclude_unset=True)
+        for field_name, value in update_data.items():
+            setattr(ticket, field_name, value)
+
+        await self._repository.commit()
+        await self._repository.refresh(ticket)
         return TicketDetail.model_validate(ticket)
 
 
