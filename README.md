@@ -4,9 +4,10 @@ TicketHub is a FastAPI backend service that will sync support tickets from
 DummyJSON into a local database and expose read/write REST endpoints over the
 local data.
 
-This repository is intentionally built incrementally. Day 1 contains only the
-application skeleton, configuration, health endpoint, Alembic structure and
-tests for the behavior that exists so far.
+This repository is intentionally built incrementally. The project currently contains the
+application skeleton, configuration, health endpoint, async database setup,
+the Ticket model, the first Alembic migration and tests for the behavior that
+exists so far.
 
 ## Current Scope
 
@@ -17,14 +18,14 @@ Implemented:
 - central settings object loaded from environment variables
 - `/health` endpoint
 - OpenAPI docs
-- Alembic folder structure
+- Alembic folder structure and first ticket migration
+- async SQLAlchemy engine/session setup
+- Ticket ORM model with source metadata and timestamps
 - pytest setup
-- unit/integration tests for the setup layer
+- unit/integration tests for the setup and database layers
 
 Not implemented yet:
 
-- SQLAlchemy ticket model
-- Alembic ticket migration
 - DummyJSON client
 - sync service
 - ticket read/write endpoints
@@ -67,6 +68,26 @@ Settings are read from environment variables with the `TICKETHUB_` prefix.
 | `TICKETHUB_DEBUG` | `false` | Enables debug mode in FastAPI |
 | `TICKETHUB_DATABASE_URL` | `sqlite+aiosqlite:///./tickethub.db` | Async database URL for later SQLAlchemy setup |
 | `TICKETHUB_DUMMYJSON_BASE_URL` | `https://dummyjson.com` | Base URL for the future external sync client |
+
+## Database
+
+The project uses SQLAlchemy 2.x with async drivers. SQLite is the default for
+local development, while the configuration also supports PostgreSQL through
+`postgresql+asyncpg://...`.
+
+The first migration creates the `tickets` table with:
+
+- local primary key `id`
+- optional unique `source_id` for DummyJSON records
+- `title`, `status`, `priority` and optional `assignee`
+- full `source_payload` JSON for source details
+- `created_at` and `updated_at` timestamps
+
+Run migrations with:
+
+```bash
+alembic upgrade head
+```
 
 ## Run Locally
 
